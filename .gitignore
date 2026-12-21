@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+/frontend/node_modules
+/backend/node_modules
+
+# Environment files
+.env
+
+# Uploads and uploads
+backend/uploads/
+!backend/uploads/.gitkeep
+
+# Build outputs
+frontend/dist/
+backend/dist
+
+# Database
+*.sqlite
+*.sqlite3
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Docker
+.dockerignore
