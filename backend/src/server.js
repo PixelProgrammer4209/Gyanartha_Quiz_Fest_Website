@@ -1,54 +1,32 @@
-// Express server setup
-// Connects database, registers routes, starts the server
+import express from "express";
+import cors from "cors";
+import dotenv from "dotenv";
+import { pool } from "./config/db.js";
 
-require("dotenv").config();
-const express = require("express");
-const cors = require("cors");
-const rateLimit = require("./middleware/rateLimit");
-const publicRoutes = require("./routes/public");
-const authRoutes = require("./routes/auth");
-const adminRoutes = require("./routes/admin");
-
-const { databaseURL, port, env } = require("./config/env");
+dotenv.config();
 
 const app = express();
+const PORT = process.env.PORT || 5000;
 
-// Middleware
-app.use(cors({ origin: env === "development" ? "*" : true, credentials: true }));
-app.use(express.json({ limit: "10kb" }));
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || "http://localhost:5173",
+    credentials: true, // required so HttpOnly session cookies work across origins
+  })
+);
+app.use(express.json());
 
-// Rate limits for auth endpoints
-app.use("/login", rateLimit({ max: 20, windowMs: 15 * 60 * 1000 }));
-app.use("/register", rateLimit({ max: 30, windowMs: 15 * 60 * 1000 }));
-
-// Routes
-app.use("/quizzes", publicRoutes);
-app.use("/auth", authRoutes);
-app.use("/admin", adminRoutes);
-
-// Health check
-app.get("/health", (req, res) => {
-  res.json({ status: "ok", timestamp: new Date().toISOString() });
+// Quick sanity check: proves Express AND Postgres are both talking
+app.get("/api/health", async (req, res) => {
+  try {
+    const result = await pool.query("SELECT COUNT(*)::int AS quiz_count FROM quizzes");
+    res.json({ ok: true, quizzes_in_db: result.rows[0].quiz_count });
+  } catch (err) {
+    console.error("Health check failed:", err.message);
+    res.status(500).json({ ok: false, error: "Database connection failed" });
+  }
 });
 
-// Global error handler
-app.use((err, req, res, next) => {
-  console.error("Unhandled error:", err);
-  res.status(500).json({ message: "Internal server error" });
+app.listen(PORT, () => {
+  console.log(`Backend running on http://localhost:${PORT}`);
 });
-
-// Start server
-const server = app.listen(port, () => {
-  console.log(`Server running in ${env} mode on port ${port}`);
-});
-
-// Graceful shutdown
-process.on("SIGTERM", () => {
-  console.log("SIGTERM received. Shutting down gracefully...");
-  server.close(() => {
-    console.log("Server closed");
-    process.exit(0);
-  });
-});
-
-module.exports = app;

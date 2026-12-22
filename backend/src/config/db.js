@@ -1,25 +1,15 @@
-// Database connection pool using pg
-// Configuration is read from environment variables
+import pg from "pg";
+import dotenv from "dotenv";
 
-const { Pool } = require("pg");
+dotenv.config();
 
-const pool = new Pool({
+const { Pool } = pg;
+
+export const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  // Connection pool settings
-  max: 20,
-  min: 0,
-  acquireTimeoutMillis: 30000,
 });
 
-pool.on("connect", () => {
-  console.log("Database client connected");
-});
-
+// Log an unexpected idle client error instead of silently ignoring it
 pool.on("error", (err) => {
-  console.error("Unexpected error on idle client", err);
-  process.exit(1);
+  console.error("Unexpected PostgreSQL pool error:", err);
 });
-
-module.exports = {
-  pool,
-};
