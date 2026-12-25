@@ -1,46 +1,67 @@
-// Auth routes
-// POST /login - Login with credentials
-// POST /logout - Logout user
-// GET /me - Get current user info
+import express from "express";
+import bcrypt from "bcrypt";
+import { z } from "zod";
+import { pool } from "../config/db.js";
+import { loginLimiter } from "../middleware/rateLimit.js";
+import { requireAuth } from "../middleware/auth.js";
 
-const express = require("express");
 const router = express.Router();
-const pool = require("../config/db").pool;
 
-// POST /login - Authenticate user
-router.post("/login", async (req, res) => {
+const loginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+router.post("/login", loginLimiter, async (req, res) => {
+  const parsed = loginSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: "Enter a valid email and password" });
+  }
+
+  const { email, password } = parsed.data;
+
   try {
-    const { email, password } = req.body;
-    // TODO: Verify credentials against database
-    // TODO: Generate JWT token
-    // TODO: Set auth cookie with credentials: 'include'
-    const token = "dummy-jwt-token";
-    res.cookie("authToken", token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000, // 1 day
-    });
-    res.json({ message: "Logged in successfully", role: "organizer" });
+    const result = await pool.query(
+      "SELECT id, name, email, password_hash, role, is_active FROM users WHERE email = $1",
+      [email.toLowerCase()]
+    );
+
+    const user = result.rows[0];
+    if (!user || !user.is_active) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    const match = await bcrypt.compare(password, user.password_hash);
+    if (!match) {
+      return res.status(401).json({ error: "Invalid email or password" });
+    }
+
+    req.session.user = {
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+    };
+
+    res.json({ user: req.session.user });
   } catch (err) {
-    res.status(401).json({ message: "Invalid credentials" });
+    console.error("Login error:", err.message);
+    res.status(500).json({ error: "Server error during login" });
   }
 });
 
-// GET /me - Get current user info
-router.get("/me", async (req, res) => {
-  try {
-    // TODO: Get user from session/cookie
-    res.json({ id: 1, email: "admin@gyanartha.in", role: "admin" });
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
-// POST /logout - Clear auth cookie
 router.post("/logout", (req, res) => {
-  res.clearCookie("authToken");
-  res.json({ message: "Logged out successfully" });
+  req.session.destroy((err) => {
+    if (err) {
+      return res.status(500).json({ error: "Could not log out" });
+    }
+    res.clearCookie("connect.sid");
+    res.json({ ok: true });
+  });
 });
 
-module.exports = router;
+router.get("/me", requireAuth, (req, res) => {
+  res.json({ user: req.user });
+});
+
+export default router;

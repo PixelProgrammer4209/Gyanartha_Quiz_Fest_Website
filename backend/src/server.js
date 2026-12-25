@@ -1,22 +1,50 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import session from "express-session";
+import connectPgSimple from "connect-pg-simple";
 import { pool } from "./config/db.js";
+import authRoutes from "./routes/auth.js";
 
 dotenv.config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const PgSession = connectPgSimple(session);
+
+// Trust the first proxy (Nginx/Cloudflare) in production so rate limits see real user IPs
+if (process.env.NODE_ENV === "production") {
+  app.set("trust proxy", 1);
+}
 
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || "http://localhost:5173",
-    credentials: true, // required so HttpOnly session cookies work across origins
+    credentials: true,
   })
 );
 app.use(express.json());
 
-// Quick sanity check: proves Express AND Postgres are both talking
+// Store login sessions inside PostgreSQL instead of RAM
+app.use(
+  session({
+    store: new PgSession({
+      pool,
+      createTableIfMissing: true, // auto-creates the "session" table on first run
+    }),
+    secret: process.env.SESSION_SECRET,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true, // JS in the browser cannot read this cookie (stops XSS theft)
+      secure: process.env.NODE_ENV === "production", // HTTPS-only in production
+      sameSite: "lax",
+      maxAge: 24 * 60 * 60 * 1000, // 1 day
+    },
+  })
+);
+
+// Health check: proves Express + PostgreSQL are both running
 app.get("/api/health", async (req, res) => {
   try {
     const result = await pool.query("SELECT COUNT(*)::int AS quiz_count FROM quizzes");
@@ -26,6 +54,9 @@ app.get("/api/health", async (req, res) => {
     res.status(500).json({ ok: false, error: "Database connection failed" });
   }
 });
+
+// Mount authentication routes (/api/auth/login, /logout, /me)
+app.use("/api/auth", authRoutes);
 
 app.listen(PORT, () => {
   console.log(`Backend running on http://localhost:${PORT}`);
