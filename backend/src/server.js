@@ -58,6 +58,29 @@ app.get("/api/health", async (req, res) => {
 // Mount authentication routes (/api/auth/login, /logout, /me)
 app.use("/api/auth", authRoutes);
 
+// Global error handler — must be mounted AFTER all routes
+app.use((err, req, res, next) => {
+  // Multer-specific errors (file too large, too many files, unexpected field)
+  if (err.name === "MulterError") {
+    if (err.code === "LIMIT_FILE_SIZE") {
+      return res.status(413).json({
+        error: `Screenshot is too large. Maximum size is ${process.env.MAX_UPLOAD_MB || 3} MB.`,
+      });
+    }
+    return res.status(400).json({ error: `Upload error: ${err.message}` });
+  }
+
+  // Our custom fileFilter error or any error with an explicit status
+  if (err.status) {
+    return res.status(err.status).json({ error: err.message });
+  }
+
+  // Fallback for unexpected server crashes
+  console.error("Unhandled server error:", err);
+  return res.status(500).json({ error: "Something went wrong on the server" });
+});
+
+
 app.listen(PORT, () => {
   console.log(`Backend running on http://localhost:${PORT}`);
 });
