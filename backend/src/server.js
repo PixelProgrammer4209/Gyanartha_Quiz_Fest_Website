@@ -6,6 +6,7 @@ import connectPgSimple from "connect-pg-simple";
 import { pool } from "./config/db.js";
 import authRoutes from "./routes/auth.js";
 import publicRoutes from "./routes/public.js";
+import adminRoutes from "./routes/admin.js";
 
 dotenv.config();
 
@@ -59,6 +60,7 @@ app.get("/api/health", async (req, res) => {
 // Mount authentication routes (/api/auth/login, /logout, /me)
 app.use("/api/auth", authRoutes);
 app.use("/api", publicRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Global error handler — must be mounted AFTER all routes
 app.use((err, req, res, next) => {
