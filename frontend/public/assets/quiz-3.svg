@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Quiz 3 poster">
+  <rect width="800" height="600" fill="#0B0B0B"/>
+  <rect x="0" y="0" width="800" height="14" fill="#F5C400"/>
+  <rect x="48" y="46" width="704" height="508" fill="#F3F0E8" stroke="#F5C400" stroke-width="2"/>
+  <text x="84" y="106" font-family="'Space Grotesk', 'DM Sans', Arial, sans-serif" font-size="19" font-weight="700" letter-spacing="4" fill="#0B0B0B" opacity="0.65">DAY 2 · MORNING</text>
+  <text x="84" y="252" font-family="'Instrument Serif', Georgia, serif" font-size="112" font-weight="700" fill="#0B0B0B">03</text>
+  <text x="84" y="316" font-family="'Space Grotesk', 'DM Sans', Arial, sans-serif" font-size="34" font-weight="700" fill="#7A5C00">Quiz Three</text>
+  <text x="84" y="358" font-family="'Space Grotesk', 'DM Sans', Arial, sans-serif" font-size="19" fill="#0B0B0B" opacity="0.7">An annual festival of questions.</text>
+  <polygon points="604,166 692,334 516,334" fill="#DDD7C7"/>
+  <circle cx="604" cy="290" r="34" fill="#F5C400"/>
+  <circle cx="604" cy="290" r="14" fill="#0B0B0B"/>
+  <rect x="520" y="398" width="176" height="8" rx="4" fill="#DDD7C7"/>
+  <rect x="520" y="422" width="116" height="8" rx="4" fill="#DDD7C7"/>
+  <line x1="84" y1="472" x2="716" y2="472" stroke="#0B0B0B" stroke-opacity="0.18" stroke-width="2"/>
+  <text x="84" y="512" font-family="'Space Grotesk', 'DM Sans', Arial, sans-serif" font-size="17" font-weight="700" letter-spacing="2" fill="#0B0B0B">GYANARTHA QUIZ FEST 2027 · GEC THRISSUR</text>
+</svg>

@@ -13,9 +13,15 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 const PgSession = connectPgSimple(session);
+const isProduction = process.env.NODE_ENV === "production";
+// Allow local HTTP Docker runs by setting COOKIE_SECURE=false; defaults to secure in production
+const secureCookie =
+  process.env.COOKIE_SECURE !== undefined
+    ? process.env.COOKIE_SECURE === "true"
+    : isProduction;
 
 // Trust the first proxy (Nginx/Cloudflare) in production so rate limits see real user IPs
-if (process.env.NODE_ENV === "production") {
+if (isProduction) {
   app.set("trust proxy", 1);
 }
 
@@ -39,7 +45,7 @@ app.use(
     saveUninitialized: false,
     cookie: {
       httpOnly: true, // JS in the browser cannot read this cookie (stops XSS theft)
-      secure: process.env.NODE_ENV === "production", // HTTPS-only in production
+      secure: secureCookie, // HTTPS-only by default in production; override with COOKIE_SECURE
       sameSite: "lax",
       maxAge: 24 * 60 * 60 * 1000, // 1 day
     },

@@ -1,65 +1,88 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { useState } from "react";
-import { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import {
+  BrowserRouter as Router,
+  Navigate,
+  Route,
+  Routes,
+} from "react-router-dom";
 import api from "./lib/api";
-import Navbar from "./components/Navbar";
-import Footer from "./components/Footer";
+import SiteLayout from "./components/SiteLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
 import Home from "./pages/Home";
 import Register from "./pages/Register";
 import Login from "./pages/admin/Login";
 import Dashboard from "./pages/admin/Dashboard";
-import Settings from "./pages/admin/Settings";
-import ProtectedRoute from "./components/ProtectedRoute";
 
 const App = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [role, setRole] = useState(null);
+  const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
 
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const me = await api.getMe();
-        setIsAuthenticated(true);
-        setRole(me.role || null);
-      } catch (err) {
-        setIsAuthenticated(false);
-        setRole(null);
-      }
+    let active = true;
+    api
+      .getMe()
+      .then((me) => {
+        if (active) setUser(me);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    return () => {
+      active = false;
     };
-    checkAuth();
   }, []);
+
+  const handleLogout = () => {
+    setUser(null);
+  };
 
   return (
     <Router>
-      <div className="min-h-screen">
-        <Navbar />
-        <main className="p-4">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/login" element={<Login />} />
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <SiteLayout>
+              <Home />
+            </SiteLayout>
+          }
+        />
+        <Route
+          path="/register"
+          element={
+            <SiteLayout>
+              <Register />
+            </SiteLayout>
+          }
+        />
+        <Route
+          path="/admin/login"
+          element={
+            <Login
+              user={user}
+              authLoading={authLoading}
+              onLogin={setUser}
+            />
+          }
+        />
+        <Route
+          path="/admin"
+          element={
+            <ProtectedRoute user={user} loading={authLoading}>
+              <Dashboard user={user} onLogout={handleLogout} />
+            </ProtectedRoute>
+          }
+        />
 
-            {/* Protected routes */}
-            <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute isAuthenticated={isAuthenticated}>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/settings"
-              element={
-                <ProtectedRoute isAuthenticated={isAuthenticated}>
-                  <Settings />
-                </ProtectedRoute>
-              }
-            />
-          </Routes>
-        </main>
-        <Footer />
-      </div>
+        {/* Legacy paths keep old links working */}
+        <Route path="/login" element={<Navigate to="/admin/login" replace />} />
+        <Route path="/dashboard" element={<Navigate to="/admin" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
     </Router>
   );
 };

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Gyanartha Quiz Fest placeholder logo">
+  <rect width="128" height="128" rx="22" fill="#C9A227"/>
+  <path d="M28 38h31c7 0 12 4 12 11v41c-4-4-9-6-15-6H28V38Z" fill="#FAF7F0"/>
+  <path d="M100 38H69c-7 0-12 4-12 11v41c4-4 9-6 15-6h28V38Z" fill="#F1E7D0"/>
+  <path d="M64 49v41" stroke="#0F2E24" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="94" cy="34" r="10" fill="#0F2E24"/>
+  <text x="94" y="39" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="14" font-weight="700" fill="#F1E7D0">?</text>
+</svg>
